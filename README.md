@@ -100,6 +100,10 @@ $oc = "$env:LOCALAPPDATA\Programs\ai.opencode.desktop\opencode-cli.exe"
 & $oc service set env NO_PROXY    localhost,127.0.0.1,::1
 ```
 
+The one-command equivalent (uses whichever CLI `doctor` finds):
+`.\agenthop.exe env opencode` — then still restart OpenCode completely
+(including its background service) so it picks up the new env.
+
 **Cursor** — in `%APPDATA%\Cursor\User\settings.json`:
 
 ```json
@@ -165,6 +169,7 @@ agenthop dashboard                 start daemon if needed, open dashboard
 agenthop env <powershell|bash|cmd> print env snippet
 agenthop env set-windows           persist user env vars (Windows)
 agenthop env unset-windows         remove persisted user env vars
+agenthop env opencode              point OpenCode desktop service at this proxy
 agenthop init                      write example config to the home dir
 ```
 
@@ -211,6 +216,17 @@ then `%LOCALAPPDATA%\agenthop\agenthop.conf`.
 | `Start-AgentHop.bat` / `start-agenthop.ps1` | One-click launcher: picks the right exe, starts the daemon, opens the dashboard |
 | `agenthop.ico` | App icon |
 | `LICENSE` | MIT license |
+
+## What's new in v0.4.1
+
+- **Stronger hop retry** — if Cloudflare hands back the same IPv6 /64 after
+  the first rotation, the hop re-checks after a warm-up, retries with fresh
+  keys/endpoint and a longer reconnect gap, and only as a last resort creates
+  a new WARP registration (new identity → fresh address pool). Successful
+  first-cycle hops are unchanged.
+- **`agenthop env opencode`** — points the OpenCode desktop service at the
+  proxy in one command; `doctor` now also hints when the proxy env is not
+  set (desktop traffic bypassing the proxy made hops look ineffective).
 
 ## What's new in v0.4.0
 
