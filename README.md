@@ -27,14 +27,22 @@ everything else direct, with automatic fallback.
 
 ---
 
-## Quick start (Windows 10/11 x64)
+## Quick start (Windows 10 & 11)
 
 **Requirements**
 
-- Windows 10/11 x64
+- **Any Windows 10 or Windows 11 PC** — 64-bit (x64) or 32-bit (x86), home or
+  business editions, LTSC, and ARM64 devices (via Windows' built-in emulation).
+  Nothing else to install: no Visual C++ redistributable, no `sqlite3.exe`, no
+  Python. The exes statically link the C runtime and use Windows' built-in
+  SQLite (`winsqlite3.dll`) for OpenCode's database.
 - [Cloudflare WARP](https://1.1.1.1/) installed (free) — this is the VPN that
   makes hopping possible. You do **not** have to connect it manually:
   AgentHop puts it in proxy mode, connects, and repairs it automatically.
+  *Note:* Cloudflare ships WARP for 64-bit Windows only. On 32-bit Windows the
+  proxy, routing, dashboard and configurable lanes all work, but WARP hopping
+  is unavailable — add any other SOCKS5/HTTP VPN as a lane in `agenthop.conf`
+  instead.
 - [OpenCode](https://opencode.ai/) desktop installed — only needed for the
   automatic free-limit guard (proxy routing works without it).
 
@@ -43,7 +51,9 @@ everything else direct, with automatic fallback.
 1. Download this repository (**Code → Download ZIP**) or the release ZIP from
    the **Releases** page, and extract it to any folder.
 2. Double-click **`Start-AgentHop.bat`** (or run `.\start-agenthop.ps1` in
-   PowerShell). The daemon starts in the background and the dashboard opens at
+   PowerShell). It picks the right build for your Windows automatically —
+   `agenthop.exe` (64-bit) or `agenthop-x86.exe` (32-bit / ARM64) — starts the
+   daemon in the background and opens the dashboard at
    <http://127.0.0.1:18082>.
 3. Point your agent at AgentHop (see below).
 4. Leave it running. When an OpenCode chat hits the free limit, the guard
@@ -57,10 +67,12 @@ anyway**.
 
 ```powershell
 .\agenthop.exe status    # daemon + lane probes (direct / warp)
-.\agenthop.exe doctor    # full health check incl. VPN (WARP) + opencode CLI
+.\agenthop.exe doctor    # full health check incl. VPN (WARP), OpenCode, SQLite backend
 .\agenthop.exe vpn       # VPN (WARP) status;  vpn ensure  repairs & connects
 .\agenthop.exe down      # stop the daemon
 ```
+
+On 32-bit Windows use `.\agenthop-x86.exe` for the same commands.
 
 ### Point an agent at AgentHop
 
@@ -183,31 +195,39 @@ type=socks5
 addr=127.0.0.1:40000
 ```
 
-Runtime data (pid, log, last-hop) is kept in `data\` next to the exe; override
-with `AGENTHOP_HOME`. Config lookup: `--config`, `./agenthop.conf`, next to the
-exe, then `%LOCALAPPDATA%\agenthop\agenthop.conf`.
+Runtime data (pid, log, last-hop) is kept in `data\` next to the exe (if that
+folder is read-only, `%LOCALAPPDATA%\agenthop` is used instead); override with
+`AGENTHOP_HOME`. Config lookup: `--config`, `./agenthop.conf`, next to the exe,
+then `%LOCALAPPDATA%\agenthop\agenthop.conf`.
 
 ## Files in this package
 
 | File | Role |
 |---|---|
 | `agenthop.exe` | The tool (Windows x64) |
+| `agenthop-x86.exe` | The tool (Windows x86 — 32-bit Windows 10, Windows on ARM) |
 | `agenthop.conf` | Ready config (guard on, WARP routes) |
 | `agenthop.example.conf` | Commented template |
-| `Start-AgentHop.bat` / `start-agenthop.ps1` | One-click start + open dashboard |
+| `Start-AgentHop.bat` / `start-agenthop.ps1` | One-click launcher: picks the right exe, starts the daemon, opens the dashboard |
 | `agenthop.ico` | App icon |
+| `LICENSE` | MIT license |
 
-## What's new in v0.3.0
+## What's new in v0.4.0
 
-- **VPN self-healing** — WARP service, registration, tunnel and SOCKS port are
-  verified/repaired automatically before hops; new `vpn ensure` command,
-  dashboard VPN card / API and `doctor` VPN health.
-- **Batched guard** — one hop serves all chats stuck at the limit; recent hops
-  are reused; failed hops back off; fresh attempts after 10 minutes.
-- **Proxy retries** — routed lane retried 3× with backoff during WARP
-  reconnects before falling back to direct.
-- **Reliability** — `up` refuses to start on busy ports, `dashboard` reliably
-  opens the browser, full VPN health report in `doctor`.
+- **Runs on every Windows 10 & 11** — 64-bit and 32-bit builds; static C
+  runtime (no Visual C++ redistributable), no `sqlite3.exe` and no Python
+  needed (OpenCode's database is read through Windows' built-in
+  `winsqlite3.dll`). The launcher detects the OS architecture and picks
+  `agenthop.exe` or `agenthop-x86.exe`.
+- **Hop works without `curl.exe`** — Windows 10 before 1803 has no curl; the
+  egress check falls back to a built-in HTTP-over-SOCKS5 request. `curl`,
+  `warp-cli` and the OpenCode CLI are found in more standard locations.
+- **Safer daemon control** — PID files are checked against the real process
+  image (a recycled PID is never killed); read-only install folders keep their
+  data in `%LOCALAPPDATA%\agenthop`; `doctor` reports architecture, SQLite
+  backend, OpenCode DB and curl path.
+- **Also in v0.3.0** — VPN self-healing (`vpn ensure`, dashboard VPN card),
+  batched guard, proxy retries during WARP reconnects, busy-port preflight.
 
 ## Troubleshooting
 
@@ -216,6 +236,9 @@ exe, then `%LOCALAPPDATA%\agenthop\agenthop.conf`.
 - **VPN says NOT READY** — run `.\agenthop.exe vpn ensure`; if the
   `CloudflareWARP` service is stopped and cannot be started, start it once as
   administrator (or reinstall Cloudflare WARP).
+- **`warp-cli not found` / hop unavailable on 32-bit Windows** — Cloudflare
+  WARP has no 32-bit client; add another SOCKS5/HTTP VPN as a lane in
+  `agenthop.conf` and route domains to it instead.
 - **Guard doesn't auto-continue** — run `.\agenthop.exe doctor` and make sure
   `opencode cli` is found; check the **Activity** panel for events.
 - **`ECONNREFUSED` in your agent** — the AgentHop daemon is not running; start
@@ -223,6 +246,6 @@ exe, then `%LOCALAPPDATA%\agenthop\agenthop.conf`.
 
 ---
 
-© 2026 yousefmagdy51 — MIT licensed; source code is at
-[yousefmagdy51/AgentHop-source](https://github.com/yousefmagdy51/AgentHop-source).
+© 2026 yousefmagdy51 — MIT licensed (see [LICENSE](LICENSE)); source code is
+at [yousefmagdy51/AgentHop-source](https://github.com/yousefmagdy51/AgentHop-source).
 Use at your own risk and follow the providers' terms.
