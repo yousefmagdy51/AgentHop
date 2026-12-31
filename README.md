@@ -4,8 +4,9 @@ A local proxy daemon for AI coding agents and dev tools — with Cloudflare WARP
 hop, an automatic free-limit guard for OpenCode, VPN self-healing and a live
 web dashboard.
 
-> This repository distributes the **ready-to-use Windows tool only**.
-> The source code is private.
+> This repository distributes the **ready-to-use Windows tool**.
+> The source code is open (MIT) at
+> [yousefmagdy51/AgentHop-source](https://github.com/yousefmagdy51/AgentHop-source).
 
 AgentHop listens **only on loopback**:
 
@@ -222,5 +223,6 @@ exe, then `%LOCALAPPDATA%\agenthop\agenthop.conf`.
 
 ---
 
-© 2026 yousefmagdy51 — tool distributed for personal use; source code is
-private. Use at your own risk and follow the providers' terms.
+© 2026 yousefmagdy51 — MIT licensed; source code is at
+[yousefmagdy51/AgentHop-source](https://github.com/yousefmagdy51/AgentHop-source).
+Use at your own risk and follow the providers' terms.
